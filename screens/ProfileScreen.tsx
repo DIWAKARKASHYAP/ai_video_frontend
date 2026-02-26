@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -7,28 +7,99 @@ import {
   Image,
   Switch,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNavigation } from "@react-navigation/native";
+import { BACKEND_URL } from "../GLOBAL";
 
 export default function ProfileScreen() {
   const [darkMode, setDarkMode] = useState(false);
   const [notifications, setNotifications] = useState(true);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const user = {
-    username: "dk_dev",
-    email: "dk@email.com",
-    credits: 12,
-    totalVideos: 38,
-    memberSince: "Jan 2026",
-    plan: "Free",
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    fetchUser();
+  }, []);
+
+  const fetchUser = async () => {
+    try {
+      const storedUser = await AsyncStorage.getItem("user");
+      const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+
+      if (!parsedUser?.idToken) {
+        throw new Error("No token found");
+      }
+
+      // 🔥 Call API
+      const response = await fetch(`${BACKEND_URL}/api/users/get`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          idToken: parsedUser.idToken,
+        }),
+      });
+
+      if (!response.ok) throw new Error("API failed");
+
+      const data = await response.json();
+
+      // ✅ Save latest data
+      await AsyncStorage.setItem("user", JSON.stringify(data));
+
+      setUser(data);
+    } catch (error) {
+      console.log("API failed, loading from storage");
+
+      // 🔄 fallback to storage
+      const storedUser = await AsyncStorage.getItem("user");
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogout = () => {
     Alert.alert("Logout", "Are you sure?", [
       { text: "Cancel", style: "cancel" },
-      { text: "Logout", style: "destructive" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          await AsyncStorage.removeItem("user");
+
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Login" }],
+          });
+        },
+      },
     ]);
   };
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>No user data found</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -36,52 +107,28 @@ export default function ProfileScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Image
-            source={{ uri: "https://i.pravatar.cc/150?img=12" }}
+            source={{ uri: user.photo }}
             style={styles.avatar}
           />
-          <Text style={styles.username}>{user.username}</Text>
+          <Text style={styles.username}>{user.name}</Text>
           <Text style={styles.email}>{user.email}</Text>
-          <Text style={styles.plan}>{user.plan} Plan</Text>
         </View>
 
         {/* Credits */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Credits</Text>
-          <Text style={styles.credits}>{user.credits} credits left</Text>
-
-          <TouchableOpacity style={styles.primaryButton}>
-            <Text style={styles.primaryText}>Buy More Credits</Text>
-          </TouchableOpacity>
+          <Text style={styles.credits}>
+            {user.credits} credits left
+          </Text>
         </View>
 
         {/* Activity */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Activity</Text>
-          <Text>Total Videos: {user.totalVideos}</Text>
-          <Text>Member Since: {user.memberSince}</Text>
-        </View>
-
-        {/* Settings */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Settings</Text>
-
-          <View style={styles.row}>
-            <Text>Dark Mode</Text>
-            <Switch value={darkMode} onValueChange={setDarkMode} />
-          </View>
-
-          <View style={styles.row}>
-            <Text>Notifications</Text>
-            <Switch value={notifications} onValueChange={setNotifications} />
-          </View>
-
-          <TouchableOpacity style={styles.link}>
-            <Text>Edit Profile</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.link}>
-            <Text>Change Password</Text>
-          </TouchableOpacity>
+          <Text style={styles.sectionTitle}>Account Info</Text>
+          <Text>User ID: {user._id}</Text>
+          <Text>
+            Member Since: {new Date(user.createdAt).toDateString()}
+          </Text>
         </View>
 
         {/* Logout */}

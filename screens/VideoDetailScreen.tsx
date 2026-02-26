@@ -17,20 +17,43 @@ import type { ImagePickerResponse, Asset } from "react-native-image-picker";
 import { NativeModules } from "react-native";
 import { IconButton } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Video from "react-native-video";
 
 type RouteProps = RouteProp<RootStackParamList, "VideoDetail">;
 
 export default function VideoDetailScreen() {
+  const [showVideo, setShowVideo] = useState(false);
   const { params } = useRoute<RouteProps>();
   const { item } = params;
   const [userImage, setUserImage] = useState<string | null>(null);
   const [galleryPermission, setGalleryPermission] = useState<boolean | null>(null);
 const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
 const [isGenerating, setIsGenerating] = useState(false);
+console.log("------------",item)
   useEffect(() => {
     checkGalleryPermission();
   }, []);
 
+
+  const watchSampleVideo = async () => {
+  if (!item.video_url) {
+    Alert.alert("Error", "Sample video not available.");
+    return;
+  }
+
+  try {
+    const supported = await Linking.canOpenURL(item.video_url);
+
+    if (supported) {
+      await Linking.openURL(item.video_url);
+    } else {
+      Alert.alert("Error", "Cannot open video URL.");
+    }
+  } catch (error) {
+    console.error("Open video error:", error);
+    Alert.alert("Error", "Failed to open video.");
+  }
+};
   const checkGalleryPermission = async () => {
     if (Platform.OS !== "android") {
       // iOS handles permissions automatically through Info.plist
@@ -196,8 +219,8 @@ const [isGenerating, setIsGenerating] = useState(false);
       if (response.assets && response.assets.length > 0) {
         const asset: Asset = response.assets[0];
         if (asset.uri) {
-setUserImage(asset.uri);
-setSelectedAsset(asset);
+          setUserImage(asset.uri);
+          setSelectedAsset(asset);
           console.log("Image selected:", asset.uri);
         } else {
           Alert.alert("Error", "Selected image has no URI.");
@@ -219,10 +242,33 @@ setSelectedAsset(asset);
         <Text style={styles.subtitle}>{item.subtitle}</Text>
 
         {/* Watch Video Button */}
-        <TouchableOpacity style={styles.primaryButton}>
-          <IconButton icon="play" iconColor="#fff" size={22} />
-          <Text style={styles.primaryText}>Watch Sample Video</Text>
-        </TouchableOpacity>
+<TouchableOpacity
+  style={styles.primaryButton}
+  onPress={() => setShowVideo(true)}
+>
+  <IconButton icon="play" iconColor="#fff" size={22} />
+  <Text style={styles.primaryText}>Watch Sample Video</Text>
+</TouchableOpacity>
+
+{showVideo && (
+  <View style={styles.videoContainer}>
+    <Video
+      source={{ uri: item.video_url }}
+      style={styles.video}
+      controls
+      resizeMode="contain"
+      paused={false}
+      onError={(e) => console.log("Video error:", e)}
+    />
+
+    <TouchableOpacity
+      style={styles.closeButton}
+      onPress={() => setShowVideo(false)}
+    >
+      <Text style={{ color: "#fff", fontWeight: "bold" }}>Close</Text>
+    </TouchableOpacity>
+  </View>
+)}
 
         {/* Upload Button */}
         <TouchableOpacity
@@ -256,6 +302,29 @@ setSelectedAsset(asset);
 }
 
 const styles = StyleSheet.create({
+  videoContainer: {
+  marginTop: 20,
+  width: "100%",
+  height: 250,
+  backgroundColor: "#000",
+  borderRadius: 12,
+  overflow: "hidden",
+},
+
+video: {
+  width: "100%",
+  height: "100%",
+},
+
+closeButton: {
+  position: "absolute",
+  top: 10,
+  right: 10,
+  backgroundColor: "rgba(0,0,0,0.6)",
+  paddingHorizontal: 10,
+  paddingVertical: 5,
+  borderRadius: 6,
+},
   generateButton: {
   backgroundColor: "#2196F3",
   paddingVertical: 14,

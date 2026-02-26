@@ -25,17 +25,18 @@ export default function App() {
     return null; // You can add splash loader here
   }
 
-  return (
-    <SafeAreaProvider>
-      <NavigationContainer>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {isLoggedIn ? (
-            <Stack.Screen name="MainApp" component={AppNavigator} />
-          ) : (
-            <Stack.Screen name="Login" component={LoginScreen} />
-          )}
-        </Stack.Navigator>
-      </NavigationContainer>
-    </SafeAreaProvider>
-  );
+return (
+  <SafeAreaProvider>
+    <NavigationContainer>
+      <Stack.Navigator
+        screenOptions={{ headerShown: false }}
+        initialRouteName={isLoggedIn ? "MainApp" : "Login"}
+      >
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="MainApp" component={AppNavigator} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  </SafeAreaProvider>
+);
+
 }

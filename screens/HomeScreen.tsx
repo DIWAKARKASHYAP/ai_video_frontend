@@ -48,15 +48,29 @@ export default function HomeScreen() {
   // }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {videoRes.map((section) => (
-        <SectionRow
-          key={section.id}
-          title={section.heading} // 👈 from backend grouped format
-          items={section.items}
-        />
-      ))}
-    </ScrollView>
+<ScrollView
+  style={styles.container}
+  showsVerticalScrollIndicator={false}
+>
+{videoRes?.map((section, index) => {
+  if (!section?.items?.length) return null;
+
+  const heading = section.heading && 
+                  section.heading !== "undefined" && 
+                  section.heading !== "null"
+    ? section.heading
+    : "VIDEOS";
+
+  return (
+    <SectionRow
+      key={section.id || index}
+      title={heading}
+      items={section.items}
+    />
+  );
+})}
+
+</ScrollView>
   );
 }
 

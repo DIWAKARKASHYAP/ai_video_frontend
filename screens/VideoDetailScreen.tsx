@@ -18,6 +18,9 @@ import { NativeModules } from "react-native";
 import { IconButton } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Video from "react-native-video";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { BACKEND_URL } from "../GLOBAL";
+
 
 type RouteProps = RouteProp<RootStackParamList, "VideoDetail">;
 
@@ -29,9 +32,17 @@ export default function VideoDetailScreen() {
   const [galleryPermission, setGalleryPermission] = useState<boolean | null>(null);
 const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
 const [isGenerating, setIsGenerating] = useState(false);
+const [email, setEmail] = useState('')
 console.log("------------",item)
+let fetchUser =async ()=>{
+      const storedUser = await AsyncStorage.getItem("user");
+      const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+      setEmail(parsedUser?.email)
+
+}
   useEffect(() => {
     checkGalleryPermission();
+    fetchUser()
   }, []);
 
 
@@ -135,7 +146,9 @@ console.log("------------",item)
     }
   };
 
-  const generateVideo = async () => {
+const generateVideo = async () => {
+  console.log("Generate button pressed");
+
   if (!selectedAsset) {
     Alert.alert("Error", "Please select an image first.");
     return;
@@ -150,11 +163,14 @@ console.log("------------",item)
       uri: selectedAsset.uri,
       type: selectedAsset.type || "image/jpeg",
       name: selectedAsset.fileName || "photo.jpg",
-    } as any);
+    });
 
-    formData.append("templateId", item.id); // sending id
+    formData.append("id", item._id);
+    formData.append("email", email);
 
-    const response = await fetch("http://10.0.2.2:5000/generate-video", {
+    console.log("Sending:", item._id, email);
+
+    const response = await fetch(`${BACKEND_URL}/api/generate-video`, {
       method: "POST",
       body: formData,
     });

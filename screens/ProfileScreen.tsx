@@ -29,6 +29,7 @@ export default function ProfileScreen() {
   const fetchUser = async () => {
     try {
       const storedUser = await AsyncStorage.getItem("user");
+      console.log(storedUser)
       const parsedUser = storedUser ? JSON.parse(storedUser) : null;
 
       if (!parsedUser?.idToken) {

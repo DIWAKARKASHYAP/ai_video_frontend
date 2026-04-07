@@ -120,5 +120,5 @@ dependencies {
     implementation("androidx.activity:activity:1.9.+")
     implementation project(':react-native-vector-icons')
     implementation project(':react-native-image-picker')
-
+    implementation("com.android.billingclient:billing:7.1.1")
 }

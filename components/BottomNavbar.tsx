@@ -4,12 +4,15 @@ import { Icon } from "react-native-paper";
 
 import HomeScreen from "../screens/HomeScreen";
 import HistoryScreen from "../screens/HistoryScreen";
+import CreditsScreen from "../screens/CreditsScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import UploadScreen from "../screens/UploadScreen";
 
 export type BottomTabParamList = {
   Home: undefined;
   History: undefined;
+  Credits: undefined;
+  Upload: undefined;
   Profile: undefined;
 };
 
@@ -35,6 +38,10 @@ export default function BottomTabs() {
             iconName = focused ? "home" : "home-outline";
           } else if (route.name === "History") {
             iconName = "history";
+          } else if (route.name === "Credits") {
+            iconName = focused ? "wallet" : "wallet-outline";
+          } else if (route.name === "Upload") {
+            iconName = focused ? "cloud-upload" : "cloud-upload-outline";
           } else {
             iconName = focused ? "account" : "account-outline";
           }
@@ -49,6 +56,7 @@ export default function BottomTabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="History" component={HistoryScreen} />
+      <Tab.Screen name="Credits" component={CreditsScreen} />
       <Tab.Screen name="Upload" component={UploadScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
